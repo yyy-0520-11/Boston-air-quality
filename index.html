@@ -102,6 +102,7 @@ footer li{margin:3px 0}
     <a href="#air">Air quality</a>
     <a href="#justice">Environmental justice</a>
     <a href="#compare">Comparison</a>
+    <a href="#history">History</a>
   </nav>
 </div></header>
 
@@ -262,6 +263,29 @@ footer li{margin:3px 0}
   </div>
 </section>
 
+<!-- HISTORY -->
+<section id="history">
+  <h2>Air quality over the years</h2>
+  <p class="sub">How many good, moderate, and unhealthy air days Boston (Suffolk County) has had each year, from EPA records.</p>
+  <div class="grid g4">
+    <div class="card"><p class="label">Years of records</p><p class="big" id="h-range">—</p><p class="small" id="h-range-sub">—</p></div>
+    <div class="card"><p class="label">Unhealthy days per year, then</p><p class="big" id="h-early">—</p><p class="small" id="h-early-sub">—</p></div>
+    <div class="card"><p class="label">Unhealthy days per year, now</p><p class="big" id="h-late">—</p><p class="small" id="h-late-sub">—</p></div>
+    <div class="card"><p class="label">Good days, latest full year</p><p class="big" id="h-good">—</p><p class="small" id="h-good-sub">—</p></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="row">
+      <button data-h="days" class="hbtn">Days by level</button>
+      <button data-h="median" class="hbtn">Typical day (median AQI)</button>
+      <button data-h="max" class="hbtn">Worst day (max AQI)</button>
+    </div>
+    <div class="chartbox" style="margin-top:12px"><canvas id="histChart" style="touch-action:pan-y"></canvas></div>
+    <div class="legend" id="h-legend"></div>
+    <p class="small" id="h-detail" style="margin:8px 0 0">Point at a year to see its numbers.</p>
+  </div>
+  <p class="notice" id="hist-note">Loading EPA history…</p>
+</section>
+
 <footer>
   <b>Sources</b>
   <ul class="clean">
@@ -275,6 +299,7 @@ footer li{margin:3px 0}
     <li>Harvard and Boston University methane study, PNAS (2021)</li>
     <li>U.S. EPA, Air Quality Index for PM2.5 (2024 update)</li>
     <li>U.S. EPA AirNow, hourly AQI from Boston-area monitoring stations (airnow.gov)</li>
+    <li>U.S. EPA AirData, Annual AQI by County (Suffolk County, MA)</li>
   </ul>
   <p style="margin-top:12px">Boston Climate Watch is a student project.</p>
 </footer>
@@ -533,6 +558,100 @@ async function select(c,g){
   document.getElementById('s-wind').textContent=w.wind;document.getElementById('s-today').textContent=w.today;
   document.getElementById('s-wx-src').textContent='Weather: '+w.src;
 }
+
+/* ---------- HISTORY (EPA yearly AQI summary, history.json updated monthly by GitHub Actions) ---------- */
+var hist=null,histMode='days',histHover=-1;
+function histBad(y){return y.usg+y.unhealthy+y.very_unhealthy+y.hazardous;}
+function avgOf(a){return a.length?a.reduce(function(s,v){return s+v;},0)/a.length:0;}
+function setText(id,t){document.getElementById(id).textContent=t;}
+function yearSpan(list){return list.length?(list.length>1?list[0].year+'–'+list[list.length-1].year:String(list[0].year)):'';}
+async function loadHistory(){
+  try{
+    var r=await fetch('history.json?t='+Date.now());
+    if(!r.ok)throw new Error(r.status);
+    var j=await r.json();
+    if(!j.years||!j.years.length)throw new Error('empty');
+    hist=j;
+  }catch(e){
+    setText('hist-note','Yearly history isn\'t available yet. It appears after the "Update AQI history" GitHub action runs.');
+    return;
+  }
+  var ys=hist.years,full=ys.filter(function(y){return !y.partial;});
+  setText('h-range',ys[0].year+'–'+ys[ys.length-1].year);
+  setText('h-range-sub',ys.length+' years of EPA data');
+  var early=full.slice(0,5),late=full.slice(-5);
+  setText('h-early',early.length?(Math.round(avgOf(early.map(histBad))*10)/10).toString():'—');
+  setText('h-early-sub','Average, '+yearSpan(early)+' (AQI 101+)');
+  setText('h-late',late.length?(Math.round(avgOf(late.map(histBad))*10)/10).toString():'—');
+  setText('h-late-sub','Average, '+yearSpan(late)+' (AQI 101+)');
+  var lf=full[full.length-1];
+  if(lf){setText('h-good',lf.good);setText('h-good-sub','Out of '+lf.days+' days measured in '+lf.year);}
+  var part=ys.filter(function(y){return y.partial;}).map(function(y){return y.year;});
+  setText('hist-note','Source: '+hist.source+', '+hist.area+'. Each day counts the highest AQI from any monitor in the county, and "unhealthy" means AQI 101 or higher.'+
+    (part.length?' '+part.join(', ')+' is not over yet, so its bar is lighter and its numbers will change.':'')+' Updated '+hist.updated+'.');
+  drawHist();
+}
+function histLegend(){
+  var el=document.getElementById('h-legend');
+  el.innerHTML=histMode==='days'?
+    '<span><i style="background:#1d9e75"></i>Good (AQI 0–50)</span><span><i style="background:#f2c230"></i>Moderate (51–100)</span><span><i style="background:#2f6fd6"></i>Unhealthy (101+)</span>':
+    '<span><i style="background:#c4532a"></i>'+(histMode==='median'?'Median AQI: half of days were better than this':'Highest AQI of the year')+'</span><span>Dashed lines: AQI 50 and 100</span>';
+  document.querySelectorAll('.hbtn').forEach(function(b){b.style.borderColor=b.dataset.h===histMode?'var(--ink)':'';});
+}
+function drawHist(){
+  histLegend();
+  if(!hist)return;
+  var cv=document.getElementById('histChart'),box=cv.parentNode,dpr=window.devicePixelRatio||1;
+  var W=box.clientWidth,H=box.clientHeight;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';
+  var g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+  var cs=getComputedStyle(document.documentElement),muted=cs.getPropertyValue('--muted').trim(),line=cs.getPropertyValue('--line').trim();
+  var ys=hist.years,n=ys.length,L=44,R=12,T=14,B=28,pw=W-L-R,ph=H-T-B,bw=pw/n;
+  var top=histMode==='days'?366:Math.max(110,Math.max.apply(null,ys.map(function(y){return y[histMode];}))*1.1);
+  function Y(v){return T+ph*(1-v/top);}
+  function X(i){return L+bw*(i+0.5);}
+  g.font='12px Inter,system-ui,sans-serif';g.lineWidth=1;g.strokeStyle=line;g.fillStyle=muted;g.textAlign='right';g.textBaseline='middle';
+  var ticks=histMode==='days'?[0,100,200,300,365]:[0,50,100,150,200,300,400,500].filter(function(t){return t<=top;});
+  ticks.forEach(function(t){var y=Y(t);g.beginPath();g.moveTo(L,y);g.lineTo(W-R,y);g.stroke();g.fillText(t,L-6,y);});
+  g.textAlign='center';g.textBaseline='top';
+  var step=Math.max(1,Math.ceil(n*44/pw));
+  ys.forEach(function(y,i){if(i%step===0)g.fillText(y.year,X(i),H-B+8);});
+  if(histMode==='days'){
+    ys.forEach(function(y,i){
+      var x=L+bw*i+bw*0.12,w=Math.max(1,bw*0.76),base=0;
+      g.globalAlpha=y.partial?0.4:(histHover<0||histHover===i?1:0.55);
+      [[y.good,'#1d9e75'],[y.moderate,'#f2c230'],[histBad(y),'#2f6fd6']].forEach(function(seg){
+        if(seg[0]<=0)return;g.fillStyle=seg[1];g.fillRect(x,Y(base+seg[0]),w,Y(base)-Y(base+seg[0]));base+=seg[0];});
+    });
+    g.globalAlpha=1;
+  }else{
+    g.setLineDash([4,4]);
+    [[50,'#1d9e75'],[100,'#2f6fd6']].forEach(function(r){g.strokeStyle=r[1];g.beginPath();g.moveTo(L,Y(r[0]));g.lineTo(W-R,Y(r[0]));g.stroke();});
+    g.setLineDash([]);
+    g.strokeStyle='#c4532a';g.lineWidth=2;g.beginPath();
+    ys.forEach(function(y,i){var py=Y(y[histMode]);i?g.lineTo(X(i),py):g.moveTo(X(i),py);});g.stroke();
+    ys.forEach(function(y,i){g.beginPath();g.arc(X(i),Y(y[histMode]),histHover===i?5:3,0,Math.PI*2);
+      if(y.partial){g.fillStyle=getComputedStyle(document.body).backgroundColor;g.fill();g.stroke();}else{g.fillStyle='#c4532a';g.fill();}});
+    g.lineWidth=1;
+  }
+  if(histHover>=0){g.strokeStyle=muted;g.setLineDash([2,3]);g.beginPath();g.moveTo(X(histHover),T);g.lineTo(X(histHover),H-B);g.stroke();g.setLineDash([]);}
+}
+function histPoint(e){
+  if(!hist)return;
+  var cv=document.getElementById('histChart'),rc=cv.getBoundingClientRect(),n=hist.years.length;
+  var i=Math.floor((e.clientX-rc.left-44)/((rc.width-56)/n));
+  if(i<0||i>=n)return;
+  histHover=i;var y=hist.years[i];
+  setText('h-detail',y.year+(y.partial?' (so far)':'')+': '+y.good+' good, '+y.moderate+' moderate, '+histBad(y)+' unhealthy days out of '+y.days+
+    ' measured · median AQI '+y.median+' · worst day '+y.max);
+  drawHist();
+}
+document.getElementById('histChart').addEventListener('pointermove',histPoint);
+document.getElementById('histChart').addEventListener('pointerdown',histPoint);
+document.getElementById('histChart').addEventListener('pointerleave',function(){histHover=-1;drawHist();});
+document.querySelectorAll('.hbtn').forEach(function(b){b.addEventListener('click',function(){histMode=b.dataset.h;drawHist();});});
+window.addEventListener('resize',drawHist);
+drawHist();
+loadHistory();
 </script>
 </body>
 </html>
