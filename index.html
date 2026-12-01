@@ -122,7 +122,6 @@ footer li{margin:3px 0}
         <span><i style="background:#1d9e75"></i>Good (AQI 0–50)</span>
         <span><i style="background:#f2c230"></i>Moderate (AQI 51–100)</span>
         <span><i style="background:#2f6fd6"></i>Unhealthy (AQI 101+)</span>
-        
       </div>
     </div>
     <div class="card side" id="side">
@@ -220,15 +219,15 @@ footer li{margin:3px 0}
   <div class="grid g4" style="margin-top:16px">
     <div class="card"><p class="label">Heat in redlined areas</p><p class="big">+7.5°F</p><p class="small">Hotter during the day in a heat wave than the rest of Boston</p></div>
     <div class="card"><p class="label">Tree canopy in redlined areas</p><p class="big">−40%</p><p class="small">Compared with areas once rated "A: Best"</p></div>
-    <div class="card"><p class="label">East Boston redlined areas</p><p class="big">3%</p><p class="small">Average tree canopy</p></div>
+    <div class="card"><p class="label">Parkland in redlined areas</p><p class="big">−20%</p><p class="small">Compared with areas once rated "A: Best"</p></div>
     <div class="card"><p class="label">Chinatown in a heat wave</p><p class="big">37 hrs</p><p class="small">Of high heat, with afternoons of 104–107°F</p></div>
   </div>
   <div class="card" style="margin-top:16px">
     <h3 style="margin:0 0 6px;font-size:17px">Why it matters</h3>
     <ul class="clean" style="font-size:14px">
-      <li>Chinatown sits where Interstates 90 and 93 meet. An EPA study found it has the highest fine-particle levels of any neighborhood in Massachusetts.</li>
+      <li>Chinatown sits where Interstates 90 and 93 meet. A 2019 Union of Concerned Scientists study found its residents have the highest exposure to vehicle pollution (PM2.5) in Massachusetts.</li>
       <li>Emergency room visits for asthma are highest in Mattapan, followed by Roxbury and Dorchester.</li>
-      <li>Boston's hottest days are getting more common. The city averaged about 10 days a year over 90°F; by the 2070s that could reach about 60 if emissions continue at the current rate.</li>
+      <li>Boston's hottest days are getting more common. Boston summers have historically had about 10 days over 90°F; even if emissions are cut sharply, that could reach about 40 a year by the 2070s.</li>
     </ul>
   </div>
 </section>
@@ -245,10 +244,10 @@ footer li{margin:3px 0}
       <p class="small">About 10 times higher in Mattapan</p>
     </div>
     <div class="card">
-      <p class="label">Afternoon heat, July 2019 (°F)</p>
-      <div class="compare-row"><span>Chinatown and Lower Roxbury</span><div class="track"><div class="fill" style="width:100%;background:var(--coral)"></div></div><b>105+</b></div>
-      <div class="compare-row"><span>Franklin Park and West Roxbury</span><div class="track"><div class="fill" style="width:90%;background:var(--teal)"></div></div><b>~95</b></div>
-      <p class="small">About 10°F apart on the same day</p>
+      <p class="label">Temperature on one July 2019 day (°F)</p>
+      <div class="compare-row"><span>Ashmont, Dorchester</span><div class="track"><div class="fill" style="width:100%;background:var(--coral)"></div></div><b>102.6</b></div>
+      <div class="compare-row"><span>Logan Airport (official reading)</span><div class="track"><div class="fill" style="width:89.7%;background:var(--teal)"></div></div><b>92</b></div>
+      <p class="small">About 10°F apart, a few miles away</p>
     </div>
     <div class="card">
       <p class="label">Life expectancy by census tract (years)</p>
@@ -270,7 +269,9 @@ footer li{margin:3px 0}
     <li>Mass.gov, Environmental Justice Populations in Massachusetts</li>
     <li>City of Boston, Heat Resilience Solutions for Boston (Heat Plan)</li>
     <li>Boston Public Health Commission, Health of Boston reports (2023)</li>
-    <li>Boston Globe (2021) and CBS Boston on neighborhood heat; Bay State Banner on Chinatown air quality</li>
+    <li>CBS Boston on neighborhood heat (July 2019 readings)</li>
+    <li>Union of Concerned Scientists (2019), vehicle pollution exposure in Massachusetts</li>
+    <li>Dorchester Reporter (2023), neighborhood asthma ER visit rates from the Health of Boston reports</li>
     <li>Harvard and Boston University methane study, PNAS (2021)</li>
     <li>U.S. EPA, Air Quality Index for PM2.5 (2024 update)</li>
     <li>U.S. EPA AirNow, hourly AQI from Boston-area monitoring stations (airnow.gov)</li>
@@ -506,6 +507,7 @@ async function loadAQI(){
 }
 loadAQI();
 setInterval(loadAQI,10*60*1000);
+
 function tipHTML(c,w){var k=cat(c[3]);
   return '<b>'+c[0]+'</b><br>'+w.temp+' · '+w.cond+'<br>Wind '+w.wind+'<br><span style="color:'+aqCol(c[3])+';font-weight:600">AQI '+c[3]+' · '+k[0]+'</span>';}
 var curTip=null;
