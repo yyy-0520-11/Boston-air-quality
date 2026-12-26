@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T18:11Z",
+  "updated": "2026-12-26T21:55Z",
   "source": "EPA AirNow",
   "neighborhoods": {
     "Allston": 14,
@@ -12,7 +12,7 @@
     "Downtown": 17,
     "East Boston": 14,
     "Fenway": 14,
-    "Hyde Park": 28,
+    "Hyde Park": 31,
     "Jamaica Plain": 27,
     "Mattapan": 27,
     "Mission Hill": 27,
@@ -21,7 +21,7 @@
     "Roxbury": 27,
     "South Boston": 15,
     "South End": 27,
-    "West Roxbury": 28
+    "West Roxbury": 31
   },
   "stations": {
     "Allston": "Boston - Kenmore Sq",
